@@ -1,0 +1,48 @@
+name: Build OpenMirror
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract ZIP
+        run: unzip -o OpenMirror.zip -d src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build Android APK
+        working-directory: src
+        run: gradle assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenMirror-Android-APK
+          path: src/app/build/outputs/apk/debug/app-debug.apk
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract ZIP
+        run: Expand-Archive -Path OpenMirror.zip -DestinationPath src -Force
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+      - name: Build Windows EXE
+        run: pyinstaller --onefile --name OpenMirror-PC src/pc_receiver/receiver.py
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenMirror-Windows-EXE
+          path: dist/OpenMirror-PC.exe
+          
